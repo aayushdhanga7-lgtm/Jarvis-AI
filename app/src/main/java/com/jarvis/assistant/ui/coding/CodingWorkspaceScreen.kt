@@ -33,11 +33,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -83,7 +86,7 @@ import java.util.Date
 import java.util.Locale
 
 data class CodingUiState(
-    val selectedMode: CodingMode = CodingMode.GENERATE,
+    val selectedMode: CodingMode = CodingMode.AUTOPILOT,
     val selectedLanguage: ProgrammingLanguage = ProgrammingLanguage.PYTHON,
     val convertTargetLanguage: ProgrammingLanguage = ProgrammingLanguage.KOTLIN,
     val linuxMode: Boolean = false,
@@ -94,6 +97,10 @@ data class CodingUiState(
     val files: List<CodeFileArtifact> = emptyList(),
     val selectedFileIndex: Int = 0,
     val verificationStatus: String = "NOT GENERATED",
+    val fixesAppliedSummary: String = "",
+    val bonusIdeas: List<String> = emptyList(),
+    val aiBuilderPrompt: String = "",
+    val zipExportStatus: String = "",
     val errorMessage: String = "",
     val savedProjects: List<CodeProjectEntity> = emptyList()
 )
@@ -109,6 +116,8 @@ fun CodingWorkspaceScreen(
     onPromptChanged: (String) -> Unit,
     onSourceCodeChanged: (String) -> Unit,
     onGenerate: () -> Unit,
+    onAutoFixCurrent: () -> Unit,
+    onExportZip: (android.net.Uri) -> Unit,
     onSelectFile: (Int) -> Unit,
     onSaveProject: () -> Unit,
     onLoadSavedProject: (CodeProjectEntity) -> Unit,
@@ -151,6 +160,12 @@ fun CodingWorkspaceScreen(
                 Toast.makeText(context, "Export failed", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    val zipExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) onExportZip(uri)
     }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -395,7 +410,7 @@ fun CodingWorkspaceScreen(
                                         IconButton(
                                             onClick = {
                                                 val file = uiState.files.getOrNull(uiState.selectedFileIndex)
-                                                copyToClipboard(context, "Jarvis Code", file?.content ?: uiState.rawOutput)
+                                                copyToClipboard(context, "Anu Code", file?.content ?: uiState.rawOutput)
                                             },
                                             modifier = Modifier.testTag("coding_copy_button")
                                         ) {
@@ -410,7 +425,7 @@ fun CodingWorkspaceScreen(
                                         IconButton(
                                             onClick = {
                                                 val name = uiState.files.getOrNull(uiState.selectedFileIndex)?.path?.substringAfterLast('/')
-                                                    ?: "jarvis_code.${uiState.selectedLanguage.extension}"
+                                                    ?: "anu_code.${uiState.selectedLanguage.extension}"
                                                 exportLauncher.launch(name)
                                             },
                                             modifier = Modifier.testTag("coding_export_button")
@@ -418,6 +433,56 @@ fun CodingWorkspaceScreen(
                                             Icon(Icons.Outlined.FileDownload, contentDescription = "Export file", modifier = Modifier.size(18.dp))
                                         }
                                     }
+                                }
+
+                                // Auto-Fix & Real Project ZIP Export Actions
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onAutoFixCurrent,
+                                        enabled = !uiState.isGenerating,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("coding_autofix_button")
+                                    ) {
+                                        Icon(Icons.Outlined.AutoFixHigh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("AUTO-FIX", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Button(
+                                        onClick = {
+                                            val slug = uiState.promptText
+                                                .lowercase()
+                                                .replace(Regex("[^a-z0-9]+"), "_")
+                                                .trim('_')
+                                                .take(24)
+                                                .ifBlank { "anu_project" }
+                                            zipExportLauncher.launch("${slug}.zip")
+                                        },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag("coding_export_zip_button")
+                                    ) {
+                                        Icon(Icons.Outlined.FolderZip, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("EXPORT ZIP", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+
+                                if (uiState.zipExportStatus.isNotBlank()) {
+                                    Text(
+                                        text = uiState.zipExportStatus,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
 
                                 if (uiState.files.isNotEmpty()) {
@@ -497,6 +562,75 @@ fun CodingWorkspaceScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                        }
+
+                        if (uiState.fixesAppliedSummary.isNotBlank()) {
+                            item {
+                                JarvisMonochromeCard {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Outlined.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("AUTO-FIX REVIEW NOTES", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    SelectionContainer {
+                                        Text(
+                                            text = uiState.fixesAppliedSummary,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (uiState.bonusIdeas.isNotEmpty()) {
+                            item {
+                                JarvisMonochromeCard {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Outlined.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("BONUS FEATURE IDEAS (${uiState.bonusIdeas.size})", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    uiState.bonusIdeas.forEachIndexed { i, idea ->
+                                        Text(
+                                            text = "${i + 1}. $idea",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (uiState.aiBuilderPrompt.isNotBlank()) {
+                            item {
+                                JarvisMonochromeCard {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("AI-BUILDER BLUEPRINT PROMPT", style = MaterialTheme.typography.labelLarge)
+                                        OutlinedButton(
+                                            onClick = { copyToClipboard(context, "AI Builder Prompt", uiState.aiBuilderPrompt) },
+                                            modifier = Modifier
+                                                .height(48.dp)
+                                                .testTag("copy_ai_builder_prompt_btn")
+                                        ) {
+                                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("COPY", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                    SelectionContainer {
+                                        Text(
+                                            text = uiState.aiBuilderPrompt,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

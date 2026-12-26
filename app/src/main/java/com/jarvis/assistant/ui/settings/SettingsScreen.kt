@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -55,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +66,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.jarvis.assistant.data.AnuPdfExporter
 import com.jarvis.assistant.data.JarvisSettings
+import kotlinx.coroutines.launch
 import com.jarvis.assistant.data.JarvisVoice
 import com.jarvis.assistant.data.PreferredLanguage
 import com.jarvis.assistant.service.JarvisAccessibilityService
@@ -93,6 +97,14 @@ fun SettingsScreen(
     onSelectOrbModel: (OrbModelStyle) -> Unit,
     onToggleWakeWord: (Boolean) -> Unit,
     onImportVoskZip: (android.net.Uri) -> Unit,
+    onToggleAutoMood: (Boolean) -> Unit,
+    voiceEnrollProgress: Int,
+    voiceEnrollBusy: Boolean,
+    voiceEnrollStatus: String,
+    onEnrollOwnerVoiceSample: () -> Unit,
+    onClearOwnerVoice: () -> Unit,
+    onToggleOwnerVoiceLock: (Boolean) -> Unit,
+    onSetOwnerVoiceThreshold: (Float) -> Unit,
     onOpenBatterySettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onToggleHistorySaving: (Boolean) -> Unit,
@@ -104,12 +116,41 @@ fun SettingsScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var apiKeyInput by remember { mutableStateOf("") }
     var showKeyText by remember { mutableStateOf(false) }
     var liveModelInput by remember(settings.liveModel) { mutableStateOf(settings.liveModel) }
     var textModelInput by remember(settings.textModel) { mutableStateOf(settings.textModel) }
 
+    val exportGuidePdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = AnuPdfExporter.exportTextPdf(
+                    context = context,
+                    uri = uri,
+                    title = "Anu AI — Master Specification & Guide",
+                    subtitle = "Complete Architecture, Features, Voices, Linux/Kali Coding & Setup Guide",
+                    bodyText = AnuPdfExporter.buildAnuMasterSpecification()
+                )
+                Toast.makeText(
+                    context,
+                    res.getOrElse { it.localizedMessage ?: "PDF export failed" },
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     val a11yConnected = JarvisAccessibilityService.isConnected()
+
+    val enrollMicLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) onEnrollOwnerVoiceSample()
+        else Toast.makeText(context, "Mic permission needed to record your voice sample.", Toast.LENGTH_SHORT).show()
+    }
 
     val voskZipLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -301,7 +342,17 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(voice.apiName, style = MaterialTheme.typography.titleMedium)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(voice.apiName, style = MaterialTheme.typography.titleMedium)
+                                            Text(
+                                                voice.tag,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                         Text(
                                             "${voice.subtitle} · ${voice.tone}",
                                             style = MaterialTheme.typography.labelSmall,
@@ -347,9 +398,9 @@ fun SettingsScreen(
                     JarvisMonochromeCard {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Hey Jarvis / OK Jarvis / Jarvis", style = MaterialTheme.typography.titleMedium)
+                                Text("Hey Anu / OK Anu / Anu", style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "On-device Vosk foreground service. Zero cloud audio uploaded while waiting.",
+                                    "On-device Vosk foreground service listening for Hey Anu, OK Anu, or Anu. Zero cloud audio uploaded while waiting.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -399,17 +450,151 @@ fun SettingsScreen(
                             }
                         }
                         Text(
-                            "Tip: Download vosk-model-small-en-us-0.15.zip and import it above. For screen-off listening, exclude Jarvis from battery optimization.",
+                            "Tip: Download vosk-model-small-en-us-0.15.zip and import it above. For screen-off listening, exclude Anu from battery optimization.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                // 4. Monochrome Theme & 3D Core Model
+                // 3B. On-Device Owner Voice Lock ("Only My Voice")
                 item {
-                    JarvisSectionLabel("4. Theme & 3D Core Model")
+                    JarvisSectionLabel("3B. Owner Voice Lock (My Voice Only)")
                     JarvisMonochromeCard {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Lock Anu to My Voice", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Verifies your voiceprint locally before starting live sessions. Encrypted inside Android Keystore AES-256.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = settings.ownerVoiceLockEnabled && settings.hasOwnerVoiceprint,
+                                enabled = settings.hasOwnerVoiceprint,
+                                onCheckedChange = onToggleOwnerVoiceLock,
+                                modifier = Modifier.testTag("settings_voice_lock_switch")
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            JarvisStatusBadge(
+                                label = when {
+                                    settings.ownerVoiceLockEnabled && settings.hasOwnerVoiceprint -> "LOCK ARMED"
+                                    settings.hasOwnerVoiceprint -> "ENROLLED"
+                                    else -> "NOT ENROLLED"
+                                },
+                                active = settings.ownerVoiceLockEnabled && settings.hasOwnerVoiceprint
+                            )
+                            Text(
+                                text = "Samples: $voiceEnrollProgress / 3",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        if (voiceEnrollStatus.isNotBlank()) {
+                            Text(
+                                text = voiceEnrollStatus,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = {
+                                    val hasMic = ContextCompat.checkSelfPermission(
+                                        context, Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasMic) onEnrollOwnerVoiceSample()
+                                    else enrollMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                },
+                                enabled = !voiceEnrollBusy,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("enroll_voice_button")
+                            ) {
+                                Text(
+                                    text = if (voiceEnrollBusy) "RECORDING..."
+                                    else if (settings.hasOwnerVoiceprint) "RE-ENROLL (${voiceEnrollProgress}/3)"
+                                    else "ENROLL MY VOICE (${voiceEnrollProgress}/3)",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            if (settings.hasOwnerVoiceprint) {
+                                OutlinedButton(
+                                    onClick = onClearOwnerVoice,
+                                    enabled = !voiceEnrollBusy,
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("clear_voice_lock_button")
+                                ) {
+                                    Text("CLEAR", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+
+                        Text(
+                            "Match Sensitivity",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            val levels = listOf(0.72f to "Relaxed", 0.78f to "Balanced", 0.85f to "Strict")
+                            levels.forEach { (thresh, label) ->
+                                val isSelected = kotlin.math.abs(settings.ownerVoiceThreshold - thresh) < 0.02f
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { onSetOwnerVoiceThreshold(thresh) },
+                                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            "Honesty note: Lightweight on-device acoustic voiceprint gate for personal convenience — not bank-grade biometric security.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                // 4. Theme, Mood Colors & 3D Core Model
+                item {
+                    JarvisSectionLabel("4. Theme, Mood Colors & 3D Core")
+                    JarvisMonochromeCard {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Auto Mood Colors & Emojis", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Shift orb color and expression automatically from chat mood & voice state.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = settings.autoMoodEnabled,
+                                onCheckedChange = onToggleAutoMood,
+                                modifier = Modifier.testTag("settings_auto_mood_switch")
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             FilterChip(
                                 selected = settings.themeMode == JarvisThemeMode.BLACK,
@@ -579,6 +764,13 @@ fun SettingsScreen(
                         title = "Phone Control Hub",
                         subtitle = "Native device controls & audit log",
                         onClick = onOpenPhoneControl
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SettingsNavRow(
+                        icon = Icons.Outlined.PictureAsPdf,
+                        title = "Export Anu Master Guide (PDF)",
+                        subtitle = "Save complete Anu specification, commands & setup PDF",
+                        onClick = { exportGuidePdfLauncher.launch("Anu_AI_Master_Specification.pdf") }
                     )
                 }
 

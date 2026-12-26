@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jarvis.assistant.JarvisApplication
+import com.jarvis.assistant.audio.OwnerVoiceLock
 import com.jarvis.assistant.coding.CodingEngine
 import com.jarvis.assistant.coding.CodingMode
 import com.jarvis.assistant.coding.ProgrammingLanguage
@@ -32,6 +33,7 @@ import com.jarvis.assistant.tools.PendingPhoneAction
 import com.jarvis.assistant.tools.PhoneController
 import com.jarvis.assistant.ui.coding.CodingUiState
 import com.jarvis.assistant.ui.home.HomeUiState
+import com.jarvis.assistant.ui.orb.OrbMood
 import com.jarvis.assistant.ui.orb.OrbVisualState
 import com.jarvis.assistant.ui.prompts.PromptUiState
 import com.jarvis.assistant.ui.theme.JarvisThemeMode
@@ -81,6 +83,20 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _pendingNavigateRoute = MutableStateFlow<String?>(null)
     val pendingNavigateRoute: StateFlow<String?> = _pendingNavigateRoute.asStateFlow()
+
+    private val _manualMood = MutableStateFlow<OrbMood?>(null)
+    private val _isQuietMode = MutableStateFlow(false)
+    private val _controlsRevealed = MutableStateFlow(false)
+    private val _showChatInput = MutableStateFlow(false)
+    private val _showOrbBack = MutableStateFlow(false)
+
+    private val enrolledSamples = mutableListOf<FloatArray>()
+    private val _voiceEnrollProgress = MutableStateFlow(0)
+    val voiceEnrollProgress: StateFlow<Int> = _voiceEnrollProgress.asStateFlow()
+    private val _voiceEnrollBusy = MutableStateFlow(false)
+    val voiceEnrollBusy: StateFlow<Boolean> = _voiceEnrollBusy.asStateFlow()
+    private val _voiceEnrollStatus = MutableStateFlow("")
+    val voiceEnrollStatus: StateFlow<String> = _voiceEnrollStatus.asStateFlow()
 
     private var activeVoiceSessionId: Long? = null
 
@@ -134,20 +150,26 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             _liveCaption,
             _statusNotice,
             settings,
-            wakeStatus
-        ) { caption, notice, s, wake ->
-            UiStringsBundle(caption, notice, s, wake)
+            wakeStatus,
+            _manualMood
+        ) { caption, notice, s, wake, manualMood ->
+            UiStringsBundle(caption, notice, s, wake, manualMood)
         },
         combine(
             _pendingDeleteScope,
             _pendingDeletePrompt,
             _pendingCleanupCount,
-            _pendingDialAction
-        ) { scope, prompt, count, dial ->
-            ConfirmBundle(scope, prompt, count, dial)
+            _pendingDialAction,
+            combine(_isQuietMode, _controlsRevealed, _showChatInput, _showOrbBack) { q, r, c, b ->
+                UiModesBundle(q, r, c, b)
+            }
+        ) { scope, prompt, count, dial, modes ->
+            ConfirmBundle(scope, prompt, count, dial, modes)
         }
     ) { live, strings, confirm ->
+        val modes = confirm.modes
         val orbState = when {
+            modes.isQuiet -> OrbVisualState.STANDBY
             live.conn == LiveConnectionState.RECONNECTING -> OrbVisualState.RECONNECTING
             live.conn == LiveConnectionState.ERROR -> OrbVisualState.ERROR
             live.speaking -> OrbVisualState.SPEAKING
@@ -167,12 +189,28 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             live.conn == LiveConnectionState.CONNECTING ||
             live.conn == LiveConnectionState.RECONNECTING
 
-        val wakeLabel = if (strings.wake == VoskWakeStatus.LISTENING) {
-            "Listening offline for \"Hey Jarvis\""
+        val wakeLabel = if (strings.wake == VoskWakeStatus.LISTENING && !modes.isQuiet) {
+            "Listening offline for \"Hey Anu\""
         } else ""
+
+        val effectiveMood = when {
+            modes.isQuiet -> OrbMood.SLEEPY
+            strings.manualMood != null -> strings.manualMood
+            strings.settings.autoMoodEnabled -> OrbMood.detectMood(
+                text = strings.caption.ifBlank { strings.notice },
+                state = orbState
+            )
+            else -> OrbMood.CALM
+        }
 
         HomeUiState(
             orbState = orbState,
+            orbMood = effectiveMood,
+            isManualMood = strings.manualMood != null,
+            isQuietMode = modes.isQuiet,
+            controlsRevealed = modes.controlsRevealed,
+            showChatInput = modes.showChatInput,
+            showOrbBack = modes.showOrbBack,
             audioLevel = audioLevel,
             liveCaption = strings.caption,
             statusNotice = strings.notice,
@@ -198,6 +236,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                 when (event) {
                     is LiveEvent.UserTranscript -> {
                         _liveCaption.value = event.text
+                        handleUiVoiceCommand(event.text)
                     }
                     is LiveEvent.AssistantTranscript -> {
                         _liveCaption.value = event.text
@@ -206,7 +245,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                         val lastText = _liveCaption.value
                         val sid = activeVoiceSessionId
                         if (sid != null && lastText.isNotBlank()) {
-                            repo.recordMessage(sid, "JARVIS", lastText)
+                            repo.recordMessage(sid, "ANU", lastText)
                         }
                     }
                     LiveEvent.Interrupted -> {
@@ -250,7 +289,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                 _pendingCleanupCount.value = oldSessions.size
                 _pendingDeleteScope.value = HistoryDeleteScope.OLDER
                 _pendingDeletePrompt.value =
-                    "Sir, aapki purani conversation history (${oldSessions.size} chat(s), ${s.cleanupReminderDays}+ din purani) delete karni hai kya?"
+                    "Aapki purani conversation history (${oldSessions.size} chat(s), ${s.cleanupReminderDays}+ din purani) delete karni hai kya?"
                 repo.securePreferences.markCleanupPromptShown(now)
             }
         }
@@ -263,17 +302,37 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     fun startLiveVoice() {
         val apiKey = repo.securePreferences.getApiKey()
         if (apiKey.isBlank()) {
-            _statusNotice.value = "Add your Gemini API key in Settings first."
+            _statusNotice.value = "Long-press Anu to open Settings & add your Gemini API key"
             return
         }
+        _isQuietMode.value = false
         viewModelScope.launch {
             val s = settings.value
+            // Owner Voice Lock gate: verify speaker locally before opening live Gemini session
+            if (s.ownerVoiceLockEnabled && s.hasOwnerVoiceprint) {
+                val stored = OwnerVoiceLock.deserializeVoiceprint(repo.securePreferences.getOwnerVoiceprint())
+                if (stored != null) {
+                    _statusNotice.value = "Speak briefly to verify your voice..."
+                    val sampleRes = OwnerVoiceLock.captureVerificationClip()
+                    val candidate = sampleRes.getOrElse { err ->
+                        _statusNotice.value = err.localizedMessage ?: "Voice check failed. Try again."
+                        return@launch
+                    }
+                    val match = OwnerVoiceLock.verifyCandidate(candidate, stored, s.ownerVoiceThreshold)
+                    if (!match.matched) {
+                        _statusNotice.value = match.reason
+                        return@launch
+                    }
+                    _statusNotice.value = match.reason
+                }
+            }
+
             if (s.historySavingEnabled) {
                 activeVoiceSessionId = repo.createSession("Voice Session", s.preferredLanguage.name)
             }
             val sysInst = memoryManager.buildSystemInstruction(s.preferredLanguage, s.linuxCodingModeDefault)
             _liveCaption.value = ""
-            _statusNotice.value = "Connecting live voice..."
+            _statusNotice.value = "Connecting Anu live voice..."
             liveClient.startSession(
                 LiveSessionConfig(
                     apiKey = apiKey,
@@ -289,7 +348,114 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     fun stopLiveOrAudio() {
         liveClient.stopSession()
         _isThinking.value = false
-        _statusNotice.value = "Stopped"
+        _statusNotice.value = ""
+    }
+
+    fun toggleKeepQuiet() {
+        val next = !_isQuietMode.value
+        _isQuietMode.value = next
+        if (next) {
+            liveClient.stopSession()
+            _isThinking.value = false
+            _liveCaption.value = ""
+            _statusNotice.value = ""
+        } else {
+            _statusNotice.value = ""
+        }
+    }
+
+    fun setControlsRevealed(revealed: Boolean) {
+        _controlsRevealed.value = revealed
+        if (!revealed) {
+            _showChatInput.value = false
+        }
+    }
+
+    fun toggleControlsRevealed() {
+        setControlsRevealed(!_controlsRevealed.value)
+    }
+
+    fun toggleChatInput() {
+        val next = !_showChatInput.value
+        _showChatInput.value = next
+        if (next) _controlsRevealed.value = true
+    }
+
+    fun toggleOrbBack() {
+        _showOrbBack.value = !_showOrbBack.value
+    }
+
+    private fun handleUiVoiceCommand(raw: String): Boolean {
+        val lower = raw.lowercase().trim()
+        return when {
+            lower.contains("sab chhupa") || lower.contains("hide options") ||
+                lower.contains("hide menu") || lower.contains("sirf anu") ||
+                lower.contains("only anu") || lower.contains("hide all") -> {
+                setControlsRevealed(false)
+                true
+            }
+            lower.contains("chat dikhao") || lower.contains("open chat") ||
+                lower.contains("type dikhao") || lower.contains("show chat") -> {
+                _controlsRevealed.value = true
+                _showChatInput.value = true
+                true
+            }
+            lower.contains("options dikhao") || lower.contains("menu dikhao") ||
+                lower.contains("show options") || lower.contains("show menu") ||
+                lower.contains("controls dikhao") || lower.contains("all options") -> {
+                _controlsRevealed.value = true
+                true
+            }
+            lower.contains("keep quiet") || lower.contains("chup ho") ||
+                lower.contains("shant ho") || lower == "quiet" || lower == "chup" -> {
+                if (!_isQuietMode.value) toggleKeepQuiet()
+                true
+            }
+            lower.contains("back dikhao") || lower.contains("peeche dikhao") ||
+                lower.contains("piche dikhao") || lower.contains("turn around") -> {
+                _showOrbBack.value = true
+                true
+            }
+            lower.contains("face dikhao") || lower.contains("saamne aao") ||
+                lower.contains("show face") -> {
+                _showOrbBack.value = false
+                true
+            }
+            lower.contains("open settings") || lower.contains("settings kholo") -> {
+                _controlsRevealed.value = true
+                _pendingNavigateRoute.value = "settings"
+                true
+            }
+            lower.contains("phone control") || lower.contains("control kholo") -> {
+                _controlsRevealed.value = true
+                _pendingNavigateRoute.value = "phone_control"
+                true
+            }
+            lower.contains("coding workspace") || lower.contains("code kholo") ||
+                lower.contains("coding kholo") -> {
+                _controlsRevealed.value = true
+                _pendingNavigateRoute.value = "coding"
+                true
+            }
+            lower.contains("prompt studio") || lower.contains("prompt kholo") ||
+                lower.contains("prompts kholo") -> {
+                _controlsRevealed.value = true
+                _pendingNavigateRoute.value = "prompts"
+                true
+            }
+            lower.contains("voice change") || lower.contains("switch voice") ||
+                lower.contains("awaaz badlo") || lower.contains("awaz badlo") -> {
+                val target = JarvisVoice.entries.firstOrNull { lower.contains(it.apiName.lowercase()) }
+                val nextVoice = target ?: run {
+                    val all = JarvisVoice.entries
+                    all[(all.indexOf(settings.value.voice) + 1) % all.size]
+                }
+                setVoice(nextVoice)
+                _statusNotice.value = "Voice switched to ${nextVoice.apiName} (${nextVoice.subtitle})"
+                true
+            }
+            else -> false
+        }
     }
 
     fun previewVoice(voice: JarvisVoice) {
@@ -301,9 +467,9 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val s = settings.value
             val sample = when (s.preferredLanguage) {
-                PreferredLanguage.HINDI -> "नमस्ते, मैं जार्विस हूँ। यह ${voice.apiName} आवाज़ का लाइव प्रीव्यू है।"
-                PreferredLanguage.HINGLISH -> "Hello Sir, main Jarvis hoon. Ye ${voice.apiName} voice ka live preview hai."
-                else -> "Hello Sir, I am Jarvis. This is a live preview of the ${voice.apiName} voice."
+                PreferredLanguage.HINDI -> "नमस्ते! मैं अनु हूँ। यह ${voice.apiName} आवाज़ का लाइव प्रीव्यू है।"
+                PreferredLanguage.HINGLISH -> "Hii! Main Anu hoon. Ye ${voice.apiName} voice ka live preview hai — chill aur clear!"
+                else -> "Hi! I am Anu. This is a live preview of the ${voice.apiName} voice."
             }
             liveClient.startVoicePreview(
                 config = LiveSessionConfig(
@@ -320,6 +486,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     fun sendTypedCommand(rawCommand: String) {
         val cmd = rawCommand.trim()
         if (cmd.isEmpty()) return
+        if (handleUiVoiceCommand(cmd)) return
 
         viewModelScope.launch {
             val s = settings.value
@@ -348,12 +515,12 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 is MemoryCommandResult.SavedMemory -> {
                     _liveCaption.value = memRes.reply
-                    if (sessionId != null) repo.recordMessage(sessionId, "JARVIS", memRes.reply, "Verified memory write")
+                    if (sessionId != null) repo.recordMessage(sessionId, "ANU", memRes.reply, "Verified memory write")
                     return@launch
                 }
                 is MemoryCommandResult.ForgotMemory -> {
                     _liveCaption.value = memRes.reply
-                    if (sessionId != null) repo.recordMessage(sessionId, "JARVIS", memRes.reply, "Verified memory update")
+                    if (sessionId != null) repo.recordMessage(sessionId, "ANU", memRes.reply, "Verified memory update")
                     return@launch
                 }
                 MemoryCommandResult.NotAMemoryCommand -> Unit
@@ -430,7 +597,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             when (val res = app.restClient.generate(apiKey, s.textModel, sysInst, cmd)) {
                 is GeminiTextResult.Success -> {
                     _liveCaption.value = res.text
-                    if (sessionId != null) repo.recordMessage(sessionId, "JARVIS", res.text)
+                    if (sessionId != null) repo.recordMessage(sessionId, "ANU", res.text)
                 }
                 is GeminiTextResult.Error -> {
                     _statusNotice.value = res.message
@@ -455,6 +622,13 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         repo.securePreferences.setOrbModelStyle(style)
     fun cycleOrbModelStyle() =
         repo.securePreferences.setOrbModelStyle(settings.value.orbModelStyle.next())
+    fun selectMood(mood: OrbMood?) {
+        _manualMood.value = mood
+    }
+    fun setAutoMoodEnabled(enabled: Boolean) {
+        repo.securePreferences.setAutoMoodEnabled(enabled)
+        if (enabled) _manualMood.value = null
+    }
     fun saveApiKey(key: String): Boolean = repo.securePreferences.saveApiKey(key)
     fun clearApiKey() = repo.securePreferences.clearApiKey()
     fun setLiveModel(model: String) = repo.securePreferences.setLiveModel(model)
@@ -463,6 +637,63 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     fun setPreferredLanguage(lang: PreferredLanguage) = repo.securePreferences.setPreferredLanguage(lang)
     fun setHistorySavingEnabled(enabled: Boolean) = repo.securePreferences.setHistorySavingEnabled(enabled)
     fun setCleanupReminderDays(days: Int) = repo.securePreferences.setCleanupReminderDays(days)
+
+    // --- Owner Voice Lock ---
+    fun enrollOwnerVoiceSample() {
+        if (_voiceEnrollBusy.value) return
+        viewModelScope.launch {
+            _voiceEnrollBusy.value = true
+            _voiceEnrollStatus.value = "Listening... say \"Hey Anu, ye meri voice hai\" for 2.5s"
+            val result = OwnerVoiceLock.captureSample()
+            result.onSuccess { vec ->
+                if (enrolledSamples.size >= OwnerVoiceLock.REQUIRED_SAMPLES) {
+                    enrolledSamples.clear()
+                }
+                enrolledSamples.add(vec)
+                _voiceEnrollProgress.value = enrolledSamples.size
+                if (enrolledSamples.size >= OwnerVoiceLock.REQUIRED_SAMPLES) {
+                    val merged = OwnerVoiceLock.mergeVoiceprints(enrolledSamples)
+                    if (merged != null) {
+                        val saved = repo.securePreferences.saveOwnerVoiceprint(
+                            OwnerVoiceLock.serializeVoiceprint(merged)
+                        )
+                        if (saved) {
+                            repo.securePreferences.setOwnerVoiceLockEnabled(true)
+                            _voiceEnrollStatus.value = "Owner Voice Lock saved & armed (3/3 samples encrypted)."
+                            enrolledSamples.clear()
+                        } else {
+                            _voiceEnrollStatus.value = "Failed to encrypt voiceprint."
+                        }
+                    }
+                } else {
+                    val left = OwnerVoiceLock.REQUIRED_SAMPLES - enrolledSamples.size
+                    _voiceEnrollStatus.value = "Sample ${enrolledSamples.size}/3 captured. Tap again for $left more."
+                }
+            }.onFailure { err ->
+                _voiceEnrollStatus.value = err.localizedMessage ?: "Recording failed. Try again."
+            }
+            _voiceEnrollBusy.value = false
+        }
+    }
+
+    fun clearOwnerVoice() {
+        enrolledSamples.clear()
+        _voiceEnrollProgress.value = 0
+        repo.securePreferences.clearOwnerVoiceprint()
+        _voiceEnrollStatus.value = "Owner voiceprint deleted."
+    }
+
+    fun setOwnerVoiceLockEnabled(enabled: Boolean) {
+        if (enabled && !settings.value.hasOwnerVoiceprint) {
+            _voiceEnrollStatus.value = "Enroll 3 voice samples first."
+            return
+        }
+        repo.securePreferences.setOwnerVoiceLockEnabled(enabled)
+    }
+
+    fun setOwnerVoiceThreshold(threshold: Float) {
+        repo.securePreferences.setOwnerVoiceThreshold(threshold)
+    }
 
     fun toggleWakeWord(enabled: Boolean) {
         repo.securePreferences.setWakeWordEnabled(enabled)
@@ -505,7 +736,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         val current = _codingState.value
         if (current.promptText.isBlank()) return
         viewModelScope.launch {
-            _codingState.update { it.copy(isGenerating = true, errorMessage = "") }
+            _codingState.update { it.copy(isGenerating = true, errorMessage = "", zipExportStatus = "") }
             val result = codingEngine.runCodingTask(
                 mode = current.selectedMode,
                 language = current.selectedLanguage,
@@ -522,6 +753,9 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                         files = resp.files,
                         selectedFileIndex = 0,
                         verificationStatus = resp.verificationStatus,
+                        fixesAppliedSummary = resp.fixesAppliedSummary,
+                        bonusIdeas = resp.bonusIdeas,
+                        aiBuilderPrompt = resp.aiBuilderPrompt,
                         errorMessage = ""
                     )
                 }
@@ -531,6 +765,73 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                         isGenerating = false,
                         errorMessage = err.localizedMessage ?: "Code generation failed."
                     )
+                }
+            }
+        }
+    }
+
+    fun autoFixCurrentCode() {
+        val current = _codingState.value
+        val codeToReview = current.rawOutput.ifBlank { current.sourceCodeInput }
+        if (codeToReview.isBlank()) return
+        viewModelScope.launch {
+            _codingState.update { it.copy(isGenerating = true, errorMessage = "", zipExportStatus = "") }
+            val result = codingEngine.runAutoFixAudit(
+                language = current.selectedLanguage,
+                linuxMode = current.linuxMode,
+                userRequest = current.promptText,
+                codeToAudit = codeToReview
+            )
+            result.onSuccess { resp ->
+                _codingState.update {
+                    it.copy(
+                        isGenerating = false,
+                        rawOutput = resp.rawOutput,
+                        files = resp.files,
+                        selectedFileIndex = 0,
+                        verificationStatus = resp.verificationStatus,
+                        fixesAppliedSummary = resp.fixesAppliedSummary,
+                        bonusIdeas = resp.bonusIdeas,
+                        aiBuilderPrompt = resp.aiBuilderPrompt,
+                        errorMessage = ""
+                    )
+                }
+            }.onFailure { err ->
+                _codingState.update {
+                    it.copy(
+                        isGenerating = false,
+                        errorMessage = err.localizedMessage ?: "Auto-fix audit failed."
+                    )
+                }
+            }
+        }
+    }
+
+    fun exportCurrentProjectZip(uri: Uri) {
+        val current = _codingState.value
+        if (current.rawOutput.isBlank() && current.files.isEmpty()) return
+        viewModelScope.launch {
+            _codingState.update { it.copy(zipExportStatus = "Building ZIP package...") }
+            val res = codingEngine.exportProjectZip(
+                context = app,
+                uri = uri,
+                projectTitle = current.promptText.take(60).ifBlank { "${current.selectedLanguage.label} Project" },
+                language = current.selectedLanguage,
+                files = current.files,
+                rawOutput = current.rawOutput,
+                fixesSummary = current.fixesAppliedSummary,
+                bonusIdeas = current.bonusIdeas,
+                aiBuilderPrompt = current.aiBuilderPrompt,
+                includeAndroidApkWorkflow = current.selectedLanguage == ProgrammingLanguage.ANDROID ||
+                    current.selectedLanguage == ProgrammingLanguage.KOTLIN
+            )
+            res.onSuccess { count ->
+                _codingState.update {
+                    it.copy(zipExportStatus = "ZIP saved with $count file(s) incl. README & AI_BUILDER_PROMPT.md")
+                }
+            }.onFailure { err ->
+                _codingState.update {
+                    it.copy(zipExportStatus = "ZIP export failed: ${err.localizedMessage ?: "unknown error"}")
                 }
             }
         }
@@ -680,7 +981,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismissPendingHistoryDelete() {
         _pendingDeleteScope.value = null
-        _statusNotice.value = "History kept safely. Jarvis will remind you later."
+        _statusNotice.value = "History kept safely. Anu will remind you later."
     }
 
     fun deleteSessionsConfirmed(ids: List<Long>) {
@@ -827,13 +1128,22 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         val caption: String,
         val notice: String,
         val settings: JarvisSettings,
-        val wake: VoskWakeStatus
+        val wake: VoskWakeStatus,
+        val manualMood: OrbMood?
+    )
+
+    private data class UiModesBundle(
+        val isQuiet: Boolean,
+        val controlsRevealed: Boolean,
+        val showChatInput: Boolean,
+        val showOrbBack: Boolean
     )
 
     private data class ConfirmBundle(
         val scope: HistoryDeleteScope?,
         val prompt: String,
         val count: Int,
-        val dial: PendingPhoneAction.DialContact?
+        val dial: PendingPhoneAction.DialContact?,
+        val modes: UiModesBundle
     )
 }

@@ -211,7 +211,7 @@ fun PhoneControlScreen(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
-                                onClick = { onSetAlarm(7, 0, "Jarvis Wake Alarm") },
+                                onClick = { onSetAlarm(7, 0, "Anu Wake Alarm") },
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)

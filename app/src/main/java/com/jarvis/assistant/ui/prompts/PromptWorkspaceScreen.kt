@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,13 +51,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.jarvis.assistant.data.AnuPdfExporter
 import com.jarvis.assistant.data.PromptArtifactEntity
+import kotlinx.coroutines.launch
 import com.jarvis.assistant.promptengine.PromptCategory
 import com.jarvis.assistant.promptengine.PromptOutputLanguage
 import com.jarvis.assistant.ui.components.JarvisMonochromeCard
@@ -96,7 +102,35 @@ fun PromptWorkspaceScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var activeTab by remember { mutableIntStateOf(0) }
+    val exportPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val combined = buildString {
+                    append(uiState.generatedOutput.trim())
+                    if (uiState.negativePrompt.isNotBlank()) {
+                        append("\n\n## NEGATIVE PROMPT\n")
+                        append(uiState.negativePrompt.trim())
+                    }
+                }
+                val res = AnuPdfExporter.exportTextPdf(
+                    context = context,
+                    uri = uri,
+                    title = uiState.generatedTitle.ifBlank { "Anu Master Prompt" },
+                    subtitle = "${uiState.selectedCategory.label} · ${uiState.selectedLanguage.label}",
+                    bodyText = combined
+                )
+                Toast.makeText(
+                    context,
+                    res.getOrElse { it.localizedMessage ?: "PDF export failed" },
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -280,12 +314,24 @@ fun PromptWorkspaceScreen(
                                     IconButton(
                                         onClick = {
                                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            cm.setPrimaryClip(ClipData.newPlainText("Jarvis Prompt", uiState.generatedOutput))
+                                            cm.setPrimaryClip(ClipData.newPlainText("Anu Prompt", uiState.generatedOutput))
                                             Toast.makeText(context, "Prompt copied", Toast.LENGTH_SHORT).show()
                                         },
                                         modifier = Modifier.testTag("prompt_copy_button")
                                     ) {
                                         Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy prompt", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val safeName = uiState.generatedTitle
+                                                .ifBlank { "Anu_Master_Prompt" }
+                                                .replace(Regex("[^a-zA-Z0-9_-]+"), "_")
+                                                .take(36)
+                                            exportPdfLauncher.launch("$safeName.pdf")
+                                        },
+                                        modifier = Modifier.testTag("prompt_export_pdf_button")
+                                    ) {
+                                        Icon(Icons.Outlined.PictureAsPdf, contentDescription = "Export prompt as PDF", modifier = Modifier.size(18.dp))
                                     }
                                     IconButton(
                                         onClick = onSavePrompt,

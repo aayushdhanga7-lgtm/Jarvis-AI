@@ -1,6 +1,6 @@
 {
-  "name": "Jarvis",
-  "description": "Monochrome voice-first AI assistant with live audio, offline wake word, coding workspace, prompt studio, encrypted history, and authorized phone control.",
+  "name": "Anu",
+  "description": "Cute, chill female AI voice assistant with mood-adaptive 3D companion orb, offline wake word, on-device Owner Voice Lock, Auto-Fix coding with ZIP export, prompt studio, encrypted history, and authorized phone control.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

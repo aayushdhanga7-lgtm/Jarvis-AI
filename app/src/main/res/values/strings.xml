@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Jarvis</string>
-    <string name="app_tagline">Voice AI Assistant</string>
+    <string name="app_name">Anu</string>
+    <string name="app_tagline">Cute Chill AI Voice Assistant</string>
 
     <!-- Orb States -->
     <string name="state_standby">STANDBY</string>
@@ -12,14 +12,14 @@
     <string name="state_error">OFFLINE</string>
 
     <!-- Accessibility Service -->
-    <string name="accessibility_service_label">Jarvis Phone Control</string>
-    <string name="accessibility_service_description">Allows Jarvis to scroll screens, tap visible elements, and enter non-sensitive text only when you explicitly ask. Banking, payment, wallet, authenticator, and password manager apps are strictly blocked.</string>
+    <string name="accessibility_service_label">Anu Phone Control</string>
+    <string name="accessibility_service_description">Allows Anu to scroll screens, tap visible elements, and enter non-sensitive text only when you explicitly ask. Banking, payment, wallet, authenticator, and password manager apps are strictly blocked.</string>
 
     <!-- Notifications -->
-    <string name="wake_channel_name">Jarvis Wake Word</string>
-    <string name="wake_channel_desc">Shows when Jarvis is listening offline for Hey Jarvis, OK Jarvis, or Jarvis.</string>
-    <string name="wake_notification_title">Jarvis Wake Listening</string>
-    <string name="wake_notification_text">Listening offline for &quot;Hey Jarvis&quot;, &quot;OK Jarvis&quot;, or &quot;Jarvis&quot;</string>
+    <string name="wake_channel_name">Anu Wake Word</string>
+    <string name="wake_channel_desc">Shows when Anu is listening offline for Hey Anu, OK Anu, or Anu.</string>
+    <string name="wake_notification_title">Anu Wake Listening</string>
+    <string name="wake_notification_text">Listening offline for &quot;Hey Anu&quot;, &quot;OK Anu&quot;, or &quot;Anu&quot;</string>
     <string name="wake_action_stop">Stop Listening</string>
 
     <!-- Common Actions -->

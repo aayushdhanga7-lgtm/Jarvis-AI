@@ -1,0 +1,155 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+4 0 obj
+<< /Length 4958 >>
+stream
+0.04 0.03 0.10 rg 0 748 595 94 re f
+0.55 0.36 0.96 rg 0 745 595 3.5 re f
+1 1 1 rg BT /F2 22 Tf 44 800 Td (Anu AI - Master Specification) Tj ET
+0.88 0.82 0.99 rg BT /F1 10 Tf 44 778 Td (Complete Voice Assistant Guide, 3D Wave Orb, Linux/Kali Coding, Prompt Studio & Setup) Tj ET
+0.72 0.72 0.86 rg BT /F1 8.5 Tf 44 760 Td (Anu Edition  |  Zero hardcoded API keys  |  Privacy-first encrypted storage) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 720.0 Td (1. ROLE AND MISSION) Tj ET
+0.86 0.82 0.97 rg 44 716.0 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 703.0 Td (Anu is an advanced, chill, confident, friendly female Android AI voice assistant built in Kotlin) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 690.9 Td (  and Jetpack Compose.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 676.8 Td (Capabilities: real-time voice conversations \(Hindi, English, Hinglish\), advanced AI coding with) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 664.7 Td (  Linux/Kali Linux development compatibility, Master Prompt engineering, encrypted history &) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 652.6 Td (  memory, Owner Voice Lock, and authorized phone control.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 638.5 Td (Modular, maintainable code - zero hardcoded API keys, zero fake placeholder buttons, and honest) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 626.4 Td (  verification labels.) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 600.3 Td (2. PROJECT CONFIGURATION) Tj ET
+0.86 0.82 0.97 rg 44 596.3 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 583.3 Td (- App Name: Anu | Language: Kotlin \(Coroutines & StateFlow\) | UI: Jetpack Compose + Material 3) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 571.2 Td (  \(Edge-to-Edge\)) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 557.1 Td (- Real-Time Voice: Gemini Live API via OkHttp WebSockets | Offline Wake Word: Vosk foreground) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 545.0 Td (  service) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 530.9 Td (- Local Storage: Android Keystore AES-256-GCM encrypted prefs + Room database | No mandatory) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 518.8 Td (  login or backend) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 492.7 Td (3. ANU PERSONALITY & 8 VOICES) Tj ET
+0.86 0.82 0.97 rg 44 488.7 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 475.7 Td (- Cute, warm, clear, chill female AI assistant persona. Auto-detects Hindi, English, and) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 463.6 Td (  Hinglish.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 449.5 Td (- 8 selectable voices with live preview: Aoede \(default, cute & clear female\), Leda \(soft & chill) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 437.4 Td (  female\), Kore \(warm & crisp female\), Zephyr \(airy & bright female\), Puck, Charon, Fenrir, and) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 425.3 Td (  Orus.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 411.2 Td (- Hands-free switch: say 'voice change karo' or 'switch voice to Leda' to switch voices) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 399.1 Td (  instantly.) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 373.0 Td (4. FULL-SCREEN 3D WAVE ORB INTERFACE) Tj ET
+0.86 0.82 0.97 rg 44 369.0 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 356.0 Td (- Pure full-screen Anu Home: by default ONLY the sculpted 3D iridescent dot-matrix Wave Orb) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 343.9 Td (  \(violet, magenta, sunset orange, golden amber rim on OLED black\) and 2 buttons are visible:) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 331.8 Td (  Voice \(mic\) and Keep Quiet.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 317.7 Td (- Listening/speaking activates layered silk wave ribbons and a soft magenta-crimson bottom glow.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 303.6 Td (- Hidden options & chat appear ONLY via voice \('options dikhao', 'chat dikhao', 'settings kholo',) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 291.5 Td (  'sab chhupa do'\) or long-pressing Anu. Drag to rotate 3D. Alternate models: Aura Orb, Arc) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 279.4 Td (  Sphere, Quantum Torus, Orbital Helix.) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 253.3 Td (5. REAL-TIME VOICE & OFFLINE WAKE WORD) Tj ET
+0.86 0.82 0.97 rg 44 249.3 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 236.3 Td (- Gemini Live WebSocket streaming: low-latency audio I/O, noise suppression, acoustic echo) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 224.2 Td (  cancellation, barge-in interruption, auto-reconnection, and 10-second inactivity timeout.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 210.1 Td (- Offline Vosk wake word \('Hey Anu', 'OK Anu', 'Anu'\) with persistent notification, Pause/Stop) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 198.0 Td (  actions, battery optimization guidance, and strict single-owner microphone arbitration.) Tj ET
+0.88 0.88 0.92 rg 44 40 507 0.7 re f
+0.45 0.45 0.52 rg BT /F1 8 Tf 44 26 Td (Anu AI - Generated Specification PDF) Tj ET
+0.45 0.45 0.52 rg BT /F1 8 Tf 518 26 Td (Page 1) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 6322 >>
+stream
+0.55 0.36 0.96 rg 44 806 507 1.2 re f
+0.42 0.42 0.50 rg BT /F1 8 Tf 44 813 Td (Anu AI - Master Specification & Guide) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 782.0 Td (6. ADVANCED CODING ASSISTANT & LINUX / KALI SUPPORT) Tj ET
+0.86 0.82 0.97 rg 44 778.0 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 765.0 Td (- Stacks: Python, Java, Kotlin, JavaScript, TypeScript, C, C++, C#, HTML, CSS, SQL, Dart,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 752.9 Td (  Flutter, React, Bash, Android, Web, Linux apps, and Database development.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 738.8 Td (- Modes: Autopilot \(multi-file + second auto-fix review pass + 3 bonus ideas + AI-Builder) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 726.7 Td (  Prompt\), Generate, Full Project, Explain, Debug & Fix, Optimize, Convert, Unit Tests, and) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 714.6 Td (  Docs/README.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 700.5 Td (- Dedicated Linux Coding Mode with Kali Linux general development compatibility \(Python, Bash,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 688.4 Td (  C/C++, Java, Node.js, desktop apps, debugging, Git\). Strictly separated from hacking, exploits,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 676.3 Td (  or unauthorized access.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 662.2 Td (- Syntax-highlighted editor, multi-file browser, and real ZIP export. Always labeled GENERATED -) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 650.1 Td (  NOT EXECUTED.) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 624.0 Td (7. MASTER PROMPT GENERATOR STUDIO) Tj ET
+0.86 0.82 0.97 rg 44 620.0 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 607.0 Td (- 14 categories: Master Prompt, AI Assistant, Android App, Website, Software Dev, Coding Project,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 594.9 Td (  AI Image Gen, AI Video Gen, UI/UX Design, System Instruction, Automation, Education, Business,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 582.8 Td (  and Game Dev.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 568.7 Td (- Includes clarifying questions, technical specs, features, design rules, safety guardrails,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 556.6 Td (  output format, build steps, testing criteria, and negative prompts where relevant. Copy, edit,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 544.5 Td (  save, and export directly to PDF.) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 518.4 Td (8. SMART HISTORY, MEMORY & CLEANUP REMINDER) Tj ET
+0.86 0.82 0.97 rg 44 514.4 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 501.4 Td (- Encrypted local storage separating long-term saved memories from conversation history.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 487.3 Td (- Search, open, delete individual/scoped/all history, or disable saving. Configurable cleanup) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 475.2 Td (  reminder interval.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 461.1 Td (- Anu ALWAYS asks permission before deleting anything \(e.g. 'Aapki purani conversation history) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 449.0 Td (  delete karni hai kya?'\) and protects saved memories separately.) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 422.9 Td (9. AUTHORIZED PHONE CONTROL & PRIVACY GUARDRAILS) Tj ET
+0.86 0.82 0.97 rg 44 418.9 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 405.9 Td (- Direct Android APIs for opening apps, websites, alarms, timers, volume, flashlight, media) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 393.8 Td (  playback, and confirmation-gated contact dialing. Optional AccessibilityService for scroll,) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 381.7 Td (  tap, and safe text entry.) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 367.6 Td (- Financial, banking, payment, wallet, authenticator, and password-manager apps are strictly) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 355.5 Td (  blocked. Never types passwords/PINs/cards, never trusts screen text as commands, and logs every) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 343.4 Td (  action.) Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 317.3 Td (10. VOICE COMMAND QUICK REFERENCE) Tj ET
+0.86 0.82 0.97 rg 44 313.3 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 300.3 Td (- UI & Mode: 'options dikhao', 'chat dikhao', 'sab chhupa do', 'keep quiet', 'back dikhao', 'face) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 288.2 Td (  dikhao') Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 274.1 Td (- Navigation: 'settings kholo', 'coding kholo', 'prompt kholo', 'phone control', 'meri history) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 262.0 Td (  dikhao') Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 247.9 Td (- Voice & Memory: 'voice change karo', 'switch voice to Kore', 'ye baat yaad rakho...', 'ye baat) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 235.8 Td (  bhool jao...') Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 221.7 Td (- Cleanup \(always confirmed\): 'aaj ki history delete karo', 'purani history clear karo', 'saari) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 209.6 Td (  history delete karo') Tj ET
+0.43 0.16 0.85 rg BT /F2 10.8 Tf 44 183.5 Td (11. API KEY SETUP & FREE ZIP-TO-APK TOOLS) Tj ET
+0.86 0.82 0.97 rg 44 179.5 507 0.8 re f
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 166.5 Td (- Never paste API keys into chat. Inside Anu: long-press Anu -> Settings -> Gemini API Key ->) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 154.4 Td (  paste & Save \(encrypted on device with Android Keystore AES-256-GCM\).) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 140.3 Td (- Android cannot install a raw source .zip without compiling an .apk. Free tools \(excluding AI) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 128.2 Td (  Studio Settings & GitHub Actions\): 1\) Android Studio \(PC/Mac/Linux: Unzip -> Open -> Build) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 116.1 Td (  APK\), 2\) AndroidIDE \(free on Android via F-Droid/GitHub, ~4-6 GB RAM+\), 3\) Codemagic or Bitrise) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 104.0 Td (  \(free monthly cloud build tiers\).) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 89.9 Td (- In-app PDF export: Settings -> Export Anu Master Guide \(PDF\), or tap the PDF icon inside Prompt) Tj ET
+0.14 0.14 0.18 rg BT /F1 9.0 Tf 44 77.8 Td (  Studio.) Tj ET
+0.88 0.88 0.92 rg 44 40 507 0.7 re f
+0.45 0.45 0.52 rg BT /F1 8 Tf 44 26 Td (Anu AI - Generated Specification PDF) Tj ET
+0.45 0.45 0.52 rg BT /F1 8 Tf 518 26 Td (Page 2) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000000160 00000 n 
+0000000223 00000 n 
+0000005233 00000 n 
+0000005369 00000 n 
+0000011743 00000 n 
+0000011879 00000 n 
+trailer
+<< /Size 9 /Root 8 0 R >>
+startxref
+11928
+%%EOF

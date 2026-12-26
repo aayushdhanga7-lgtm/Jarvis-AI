@@ -29,7 +29,7 @@ enum class VoskWakeStatus(val label: String) {
 
 /**
  * Offline wake-word detector powered by Vosk.
- * Detects "Hey Jarvis", "OK Jarvis", and "Jarvis" strictly on-device with zero cloud audio upload.
+ * Detects "Hey Anu", "OK Anu", "Anu" (plus optional legacy "Jarvis" fallback) strictly on-device.
  */
 class VoskWakeWordManager(
     private val context: Context,
@@ -178,7 +178,15 @@ class VoskWakeWordManager(
         } catch (_: Exception) {
             return
         }
-        if (text.contains("hey jarvis") || text.contains("ok jarvis") || text == "jarvis" || text.contains(" jarvis")) {
+        val matched = text.contains("hey anu") ||
+            text.contains("ok anu") ||
+            text == "anu" ||
+            text.contains(" anu") ||
+            text.contains("hey jarvis") ||
+            text.contains("ok jarvis") ||
+            text == "jarvis" ||
+            text.contains(" jarvis")
+        if (matched) {
             pauseForLiveSession()
             onWakeDetected(text)
         }
@@ -209,6 +217,6 @@ class VoskWakeWordManager(
 
     companion object {
         private const val SAMPLE_RATE = 16000.0f
-        private const val WAKE_GRAMMAR_JSON = "[\"hey jarvis\", \"ok jarvis\", \"jarvis\", \"[unk]\"]"
+        private const val WAKE_GRAMMAR_JSON = "[\"hey anu\", \"ok anu\", \"anu\", \"hey jarvis\", \"ok jarvis\", \"jarvis\", \"[unk]\"]"
     }
 }

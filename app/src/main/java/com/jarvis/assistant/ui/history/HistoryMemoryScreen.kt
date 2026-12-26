@@ -335,7 +335,7 @@ fun HistoryMemoryScreen(
                         if (memories.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
-                                    "No saved memories yet.\nSay \"Jarvis, ye baat yaad rakho...\" or tap ADD.",
+                                    "No saved memories yet.\nSay \"Anu, ye baat yaad rakho...\" or tap ADD.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -446,7 +446,7 @@ fun HistoryMemoryScreen(
                     OutlinedTextField(
                         value = memValue,
                         onValueChange = { memValue = it },
-                        label = { Text("What Jarvis should remember") },
+                        label = { Text("What Anu should remember") },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )

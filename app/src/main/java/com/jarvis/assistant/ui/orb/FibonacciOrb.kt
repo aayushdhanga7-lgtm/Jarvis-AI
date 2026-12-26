@@ -1,5 +1,6 @@
 package com.jarvis.assistant.ui.orb
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,7 +10,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,8 @@ enum class OrbVisualState(val displayLabel: String) {
 }
 
 enum class OrbModelStyle(val label: String, val subtitle: String) {
+    WAVE_MATRIX("WAVE ORB", "Sculpted 3D iridescent dot-matrix silk wave sphere"),
+    AURA_COMPANION("AURA ORB", "Fluid liquid-glass 3D companion + cute blinking eyes + stardust"),
     ARC_SPHERE("ARC SPHERE", "700-node neural sphere + gyro rings + HUD ticks"),
     TORUS_CORE("QUANTUM TORUS", "3D rotating torus vortex lattice + stabilizer rings"),
     HELIX_SPHERE("ORBITAL HELIX", "Triple-ribbon 3D helical matrix + inner nucleus");
@@ -57,7 +61,7 @@ enum class OrbModelStyle(val label: String, val subtitle: String) {
     }
 }
 
-private data class CorePoint(val x: Float, val y: Float, val z: Float, val lat: Float, val lon: Float)
+internal data class CorePoint(val x: Float, val y: Float, val z: Float, val lat: Float, val lon: Float)
 
 private const val PARTICLE_COUNT = 700
 private const val GYRO_SEGMENTS = 64
@@ -157,6 +161,7 @@ private fun buildConstellationEdges(points: List<CorePoint>, maxDistSq: Float, m
  * - Touch drag to spin/tilt the 3D hologram freely with smooth inertia
  * Zero neon glow, zero colorful gradients — crisp futuristic monochrome precision.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FibonacciOrb(
     state: OrbVisualState,
@@ -165,8 +170,14 @@ fun FibonacciOrb(
     mutedParticleColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    modelStyle: OrbModelStyle = OrbModelStyle.ARC_SPHERE
+    onLongClick: (() -> Unit)? = null,
+    modelStyle: OrbModelStyle = OrbModelStyle.WAVE_MATRIX,
+    mood: OrbMood = OrbMood.CALM,
+    showBack: Boolean = false,
+    compact: Boolean = false
 ) {
+    val waveNodes = remember { generateWaveMatrixNodes() }
+    val waveBuffers = remember(waveNodes) { WaveMatrixBuffers(waveNodes.size) }
     val spherePoints = remember { generateFibonacciSphere(PARTICLE_COUNT) }
     val torusPoints = remember { generateQuantumTorus(PARTICLE_COUNT) }
     val helixPoints = remember { generateHelixSphere(PARTICLE_COUNT) }
@@ -177,6 +188,8 @@ fun FibonacciOrb(
     val projected = remember { Array(PARTICLE_COUNT) { FloatArray(4) } } // sx, sy, depth, radius
 
     val points = when (modelStyle) {
+        OrbModelStyle.WAVE_MATRIX -> spherePoints
+        OrbModelStyle.AURA_COMPANION -> spherePoints
         OrbModelStyle.ARC_SPHERE -> spherePoints
         OrbModelStyle.TORUS_CORE -> torusPoints
         OrbModelStyle.HELIX_SPHERE -> helixPoints
@@ -184,12 +197,17 @@ fun FibonacciOrb(
     val edges = when (modelStyle) {
         OrbModelStyle.ARC_SPHERE -> sphereEdges
         OrbModelStyle.HELIX_SPHERE -> helixEdges
-        OrbModelStyle.TORUS_CORE -> IntArray(0)
+        OrbModelStyle.WAVE_MATRIX, OrbModelStyle.AURA_COMPANION, OrbModelStyle.TORUS_CORE -> IntArray(0)
     }
 
-    // Interactive touch-orbit offsets
+    // Interactive touch-orbit offsets + smooth 180° front/back flip angle
     var dragYaw by remember { mutableFloatStateOf(0f) }
     var dragPitch by remember { mutableFloatStateOf(0f) }
+    val flipYaw by animateFloatAsState(
+        targetValue = if (showBack) PI.toFloat() else 0f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 220f),
+        label = "orb_flip_yaw"
+    )
 
     val smoothedAudio by animateFloatAsState(
         targetValue = audioLevel.coerceIn(0f, 1f),
@@ -226,14 +244,30 @@ fun FibonacciOrb(
         label = "orb_gyro"
     )
 
+    val moodPrimary by animateColorAsState(
+        targetValue = mood.primaryColor,
+        animationSpec = tween(durationMillis = 650),
+        label = "orb_mood_primary"
+    )
+    val moodSecondary by animateColorAsState(
+        targetValue = mood.secondaryColor,
+        animationSpec = tween(durationMillis = 650),
+        label = "orb_mood_secondary"
+    )
+    val moodAccent by animateColorAsState(
+        targetValue = mood.accentColor,
+        animationSpec = tween(durationMillis = 650),
+        label = "orb_mood_accent"
+    )
+
     val stateDescription = when (state) {
-        OrbVisualState.STANDBY -> "Jarvis 3D ${modelStyle.label} in standby. Drag to rotate, tap to start live voice."
-        OrbVisualState.WAKE_ARMED -> "Jarvis wake word armed. Say Hey Jarvis or tap to speak."
-        OrbVisualState.LISTENING -> "Jarvis is listening. Tap to stop."
-        OrbVisualState.THINKING -> "Jarvis is thinking."
-        OrbVisualState.SPEAKING -> "Jarvis is speaking. Tap to interrupt or stop."
-        OrbVisualState.RECONNECTING -> "Jarvis is reconnecting."
-        OrbVisualState.ERROR -> "Jarvis is offline. Tap to retry or check Settings."
+        OrbVisualState.STANDBY -> "Anu 3D ${modelStyle.label} (${mood.label} mood) in standby. Drag to rotate, tap to start live voice."
+        OrbVisualState.WAKE_ARMED -> "Anu wake word armed. Say Hey Anu or tap to speak."
+        OrbVisualState.LISTENING -> "Anu is listening. Tap to stop."
+        OrbVisualState.THINKING -> "Anu is thinking."
+        OrbVisualState.SPEAKING -> "Anu is speaking. Tap to interrupt or stop."
+        OrbVisualState.RECONNECTING -> "Anu is reconnecting."
+        OrbVisualState.ERROR -> "Anu is offline. Tap to retry or check Settings."
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -248,18 +282,62 @@ fun FibonacciOrb(
                     dragPitch = (dragPitch + dragAmount.y * 0.0085f).coerceIn(-1.2f, 1.2f)
                 }
             }
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val minDim = size.minDimension
             val cx = size.width * 0.5f
             val cy = size.height * 0.5f
-            val baseRadius = minDim * 0.34f
+            val baseRadius = minDim * if (compact) 0.44f else 0.34f
+
+            if (modelStyle == OrbModelStyle.WAVE_MATRIX) {
+                drawWaveMatrixOrb(
+                    cx = cx,
+                    cy = cy,
+                    baseRadius = baseRadius * if (compact) 1.02f else 1.12f,
+                    phase = phase,
+                    fastPulse = fastPulse,
+                    audioLevel = smoothedAudio,
+                    state = state,
+                    mood = mood,
+                    yawRad = dragYaw + flipYaw,
+                    pitchRad = dragPitch,
+                    moodPrimary = moodPrimary,
+                    moodSecondary = moodSecondary,
+                    moodAccent = moodAccent,
+                    nodes = waveNodes,
+                    buffers = waveBuffers,
+                    compact = compact
+                )
+                return@Canvas
+            }
+
+            if (modelStyle == OrbModelStyle.AURA_COMPANION) {
+                drawAuraCompanionOrb(
+                    cx = cx,
+                    cy = cy,
+                    baseRadius = baseRadius,
+                    phase = phase,
+                    fastPulse = fastPulse,
+                    audioLevel = smoothedAudio,
+                    state = state,
+                    mood = mood,
+                    yawRad = dragYaw + flipYaw,
+                    pitchRad = dragPitch,
+                    primaryColor = moodPrimary,
+                    secondaryColor = moodSecondary,
+                    accentColor = moodAccent,
+                    points = spherePoints,
+                    compact = compact
+                )
+                return@Canvas
+            }
 
             val speedMult = when (state) {
                 OrbVisualState.STANDBY -> 1.0f
@@ -275,7 +353,7 @@ fun FibonacciOrb(
             val autoPitch = when (modelStyle) {
                 OrbModelStyle.TORUS_CORE -> 0.58f + sin(phase * 0.8f) * 0.25f
                 OrbModelStyle.HELIX_SPHERE -> 0.22f + sin(phase * 0.7f) * 0.32f
-                OrbModelStyle.ARC_SPHERE -> sin(phase * 0.7f + 0.4f) * when (state) {
+                OrbModelStyle.WAVE_MATRIX, OrbModelStyle.ARC_SPHERE, OrbModelStyle.AURA_COMPANION -> sin(phase * 0.7f + 0.4f) * when (state) {
                     OrbVisualState.THINKING -> 0.55f
                     OrbVisualState.LISTENING -> 0.36f
                     else -> 0.24f
@@ -307,8 +385,8 @@ fun FibonacciOrb(
                 pulse = fastPulse,
                 audioLevel = smoothedAudio,
                 state = state,
-                primary = particleColor,
-                muted = mutedParticleColor
+                primary = moodPrimary,
+                muted = moodSecondary
             )
 
             // 2. Inner counter-rotating 3D Gyroscope Core Rings
@@ -319,7 +397,7 @@ fun FibonacciOrb(
                 yaw = -gyroSpin * gyroSpeed + dragYaw * 0.6f,
                 pitch = 0.72f + sin(gyroSpin) * 0.35f + dragPitch * 0.6f,
                 roll = 0.45f,
-                color = particleColor.copy(alpha = 0.32f),
+                color = moodPrimary.copy(alpha = 0.40f),
                 strokePx = 1.1.dp.toPx()
             )
             drawGyroRing3D(
@@ -328,7 +406,7 @@ fun FibonacciOrb(
                 yaw = gyroSpin * 1.35f * gyroSpeed + dragYaw * 0.8f,
                 pitch = -0.88f + cos(gyroSpin * 0.9f) * 0.3f + dragPitch * 0.8f,
                 roll = -0.62f,
-                color = mutedParticleColor.copy(alpha = 0.42f),
+                color = moodSecondary.copy(alpha = 0.46f),
                 strokePx = 0.9.dp.toPx()
             )
             // Outer sleek tilted orbital track around the sphere
@@ -338,7 +416,7 @@ fun FibonacciOrb(
                 yaw = phase * 0.65f + dragYaw,
                 pitch = 1.24f + sin(phase * 0.5f) * 0.14f + dragPitch,
                 roll = 0.2f,
-                color = mutedParticleColor.copy(alpha = 0.22f),
+                color = moodSecondary.copy(alpha = 0.26f),
                 strokePx = 0.85.dp.toPx()
             )
 
@@ -346,14 +424,14 @@ fun FibonacciOrb(
             val corePulseR = (3.5.dp.toPx() + smoothedAudio * 4.dp.toPx()) *
                 if (state == OrbVisualState.THINKING) (0.85f + sin(fastPulse * 3f) * 0.25f) else 1f
             drawCircle(
-                color = particleColor.copy(alpha = 0.22f),
+                color = moodPrimary.copy(alpha = 0.28f),
                 radius = corePulseR * 2.1f,
                 center = Offset(cx, cy),
                 style = Stroke(width = 0.9.dp.toPx())
             )
             drawCircle(
-                color = particleColor.copy(alpha = 0.92f),
-                radius = corePulseR * 0.7f,
+                color = moodAccent.copy(alpha = 0.94f),
+                radius = corePulseR * 0.72f,
                 center = Offset(cx, cy)
             )
 
@@ -426,7 +504,7 @@ fun FibonacciOrb(
                     if (avgDepth > 0.42f) {
                         val alpha = ((avgDepth - 0.35f) * meshBaseAlpha * 1.8f).coerceIn(0.03f, 0.34f)
                         drawLine(
-                            color = particleColor.copy(alpha = alpha),
+                            color = moodPrimary.copy(alpha = alpha),
                             start = Offset(a[0], a[1]),
                             end = Offset(b[0], b[1]),
                             strokeWidth = lineStroke
@@ -436,28 +514,28 @@ fun FibonacciOrb(
                 }
             }
 
-            // 5. Back-pass particles (muted grayscale depth)
+            // 5. Back-pass particles (secondary mood tint)
             for (i in 0 until PARTICLE_COUNT) {
                 val slot = projected[i]
                 val depth = slot[2]
                 if (depth < 0.48f) {
-                    val alpha = (0.12f + depth * 0.70f).coerceIn(0.10f, 0.45f)
+                    val alpha = (0.16f + depth * 0.68f).coerceIn(0.12f, 0.48f)
                     drawCircle(
-                        color = mutedParticleColor.copy(alpha = alpha),
+                        color = moodSecondary.copy(alpha = alpha),
                         radius = slot[3],
                         center = Offset(slot[0], slot[1])
                     )
                 }
             }
 
-            // 6. Front-pass particles (crisp high-contrast monochrome)
+            // 6. Front-pass particles (primary + sparkling accent mood tint)
             for (i in 0 until PARTICLE_COUNT) {
                 val slot = projected[i]
                 val depth = slot[2]
                 if (depth >= 0.48f) {
-                    val alpha = (0.50f + (depth - 0.48f) * 0.96f).coerceIn(0.50f, 1.0f)
+                    val alpha = (0.55f + (depth - 0.48f) * 0.88f).coerceIn(0.55f, 1.0f)
                     drawCircle(
-                        color = particleColor.copy(alpha = alpha),
+                        color = (if (i % 9 == 0) moodAccent else moodPrimary).copy(alpha = alpha),
                         radius = slot[3],
                         center = Offset(slot[0], slot[1])
                     )

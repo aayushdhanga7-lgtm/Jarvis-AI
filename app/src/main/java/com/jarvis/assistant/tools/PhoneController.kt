@@ -66,7 +66,7 @@ class PhoneController(
             return PhoneCommandResult(
                 false,
                 "BLOCKED",
-                "Security policy blocks Jarvis from opening financial, wallet, authenticator, or password apps ($label)."
+                "Security policy blocks Anu from opening financial, wallet, authenticator, or password apps ($label)."
             )
         }
 
@@ -113,7 +113,7 @@ class PhoneController(
         }
     }
 
-    suspend fun setAlarm(hour: Int, minute: Int, label: String = "Jarvis Alarm"): PhoneCommandResult {
+    suspend fun setAlarm(hour: Int, minute: Int, label: String = "Anu Alarm"): PhoneCommandResult {
         val safeHour = hour.coerceIn(0, 23)
         val safeMinute = minute.coerceIn(0, 59)
         return try {
@@ -134,7 +134,7 @@ class PhoneController(
         }
     }
 
-    suspend fun setTimer(seconds: Int, label: String = "Jarvis Timer"): PhoneCommandResult {
+    suspend fun setTimer(seconds: Int, label: String = "Anu Timer"): PhoneCommandResult {
         val safeSeconds = seconds.coerceIn(1, 86400)
         return try {
             val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
@@ -255,7 +255,7 @@ class PhoneController(
 
     suspend fun accessibilityScroll(forward: Boolean): PhoneCommandResult {
         val svc = JarvisAccessibilityService.instance
-            ?: return PhoneCommandResult(false, "FAILED", "Enable Jarvis Phone Control in Android Accessibility Settings first.")
+            ?: return PhoneCommandResult(false, "FAILED", "Enable Anu Phone Control in Android Accessibility Settings first.")
         val res = svc.performScroll(forward)
         val status = if (res.success) "VERIFIED" else "BLOCKED"
         repository.logPhoneAction("Scroll ${if (forward) "down" else "up"}", "a11yScroll", status, JarvisAccessibilityService.currentForegroundPackage, res.message)
@@ -264,7 +264,7 @@ class PhoneController(
 
     suspend fun accessibilityTap(label: String): PhoneCommandResult {
         val svc = JarvisAccessibilityService.instance
-            ?: return PhoneCommandResult(false, "FAILED", "Enable Jarvis Phone Control in Android Accessibility Settings first.")
+            ?: return PhoneCommandResult(false, "FAILED", "Enable Anu Phone Control in Android Accessibility Settings first.")
         val res = svc.tapVisibleElement(label)
         val status = if (res.success) "VERIFIED" else "BLOCKED"
         repository.logPhoneAction("Tap \"$label\"", "a11yTap", status, JarvisAccessibilityService.currentForegroundPackage, res.message)
@@ -273,7 +273,7 @@ class PhoneController(
 
     suspend fun accessibilityEnterText(text: String): PhoneCommandResult {
         val svc = JarvisAccessibilityService.instance
-            ?: return PhoneCommandResult(false, "FAILED", "Enable Jarvis Phone Control in Android Accessibility Settings first.")
+            ?: return PhoneCommandResult(false, "FAILED", "Enable Anu Phone Control in Android Accessibility Settings first.")
         val res = svc.enterNonSensitiveText(text)
         val status = if (res.success) "VERIFIED" else "BLOCKED"
         repository.logPhoneAction("Enter text", "a11yText", status, JarvisAccessibilityService.currentForegroundPackage, res.message)

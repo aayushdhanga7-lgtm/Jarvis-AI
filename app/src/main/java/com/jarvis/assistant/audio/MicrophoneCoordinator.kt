@@ -10,7 +10,8 @@ enum class MicOwner {
     NONE,
     WAKE_WORD,
     LIVE_SESSION,
-    VOICE_PREVIEW
+    VOICE_PREVIEW,
+    VOICE_ENROLL
 }
 
 /**

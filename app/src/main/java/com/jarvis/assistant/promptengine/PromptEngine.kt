@@ -60,7 +60,7 @@ class PromptEngine(
         }
 
         val systemInstruction = """
-            You are JARVIS Prompt Engineering Studio, an elite prompt architect.
+            You are ANU Prompt Engineering Studio, an elite prompt architect.
             Output Language: ${language.label} (keep technical labels crisp and understandable).
             Category: ${category.label}
             Your job is to transform the user's goal (or improve an existing prompt) into a complete, structured, high-leverage Master Prompt ready to paste into an AI system.

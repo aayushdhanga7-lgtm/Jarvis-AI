@@ -1,15 +1,23 @@
 package com.jarvis.assistant.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jarvis.assistant.ui.coding.CodingWorkspaceScreen
 import com.jarvis.assistant.ui.history.HistoryMemoryScreen
 import com.jarvis.assistant.ui.home.HomeScreen
+import com.jarvis.assistant.ui.orb.MiniSideCompanion
 import com.jarvis.assistant.ui.phonecontrol.PhoneControlScreen
 import com.jarvis.assistant.ui.prompts.PromptWorkspaceScreen
 import com.jarvis.assistant.ui.settings.SettingsScreen
@@ -27,6 +35,10 @@ object JarvisRoutes {
 fun JarvisNavHost(viewModel: JarvisViewModel) {
     val navController = rememberNavController()
     val pendingRoute by viewModel.pendingNavigateRoute.collectAsStateWithLifecycle()
+    val homeState by viewModel.homeUiState.collectAsStateWithLifecycle()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: JarvisRoutes.HOME
+    var isDockedFromHome by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingRoute) {
         val route = pendingRoute
@@ -38,16 +50,24 @@ fun JarvisNavHost(viewModel: JarvisViewModel) {
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     NavHost(navController = navController, startDestination = JarvisRoutes.HOME) {
         composable(JarvisRoutes.HOME) {
-            val homeState by viewModel.homeUiState.collectAsStateWithLifecycle()
             HomeScreen(
                 uiState = homeState,
                 onToggleLiveVoice = { viewModel.startLiveVoice() },
                 onStopAll = { viewModel.stopLiveOrAudio() },
+                onToggleKeepQuiet = { viewModel.toggleKeepQuiet() },
+                onToggleControlsRevealed = { viewModel.toggleControlsRevealed() },
+                onHideControls = { viewModel.setControlsRevealed(false) },
+                onToggleChatInput = { viewModel.toggleChatInput() },
+                onToggleOrbBack = { viewModel.toggleOrbBack() },
                 onSendTypedCommand = { viewModel.sendTypedCommand(it) },
                 onToggleTheme = { viewModel.toggleTheme() },
                 onCycleOrbModel = { viewModel.cycleOrbModelStyle() },
+                onSelectMood = { viewModel.selectMood(it) },
+                onDockToSide = { isDockedFromHome = !isDockedFromHome },
+                isDockedSideMode = isDockedFromHome,
                 onOpenSettings = { navController.navigate(JarvisRoutes.SETTINGS) },
                 onOpenCoding = { navController.navigate(JarvisRoutes.CODING) },
                 onOpenPrompts = { navController.navigate(JarvisRoutes.PROMPTS) },
@@ -65,6 +85,9 @@ fun JarvisNavHost(viewModel: JarvisViewModel) {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val wakeStatus by viewModel.wakeStatus.collectAsStateWithLifecycle()
             val voskError by viewModel.voskError.collectAsStateWithLifecycle()
+            val enrollProgress by viewModel.voiceEnrollProgress.collectAsStateWithLifecycle()
+            val enrollBusy by viewModel.voiceEnrollBusy.collectAsStateWithLifecycle()
+            val enrollStatus by viewModel.voiceEnrollStatus.collectAsStateWithLifecycle()
             SettingsScreen(
                 settings = settings,
                 wakeStatus = wakeStatus,
@@ -81,6 +104,14 @@ fun JarvisNavHost(viewModel: JarvisViewModel) {
                 onSelectOrbModel = { viewModel.setOrbModelStyle(it) },
                 onToggleWakeWord = { viewModel.toggleWakeWord(it) },
                 onImportVoskZip = { viewModel.importVoskModelZip(it) },
+                onToggleAutoMood = { viewModel.setAutoMoodEnabled(it) },
+                voiceEnrollProgress = enrollProgress,
+                voiceEnrollBusy = enrollBusy,
+                voiceEnrollStatus = enrollStatus,
+                onEnrollOwnerVoiceSample = { viewModel.enrollOwnerVoiceSample() },
+                onClearOwnerVoice = { viewModel.clearOwnerVoice() },
+                onToggleOwnerVoiceLock = { viewModel.setOwnerVoiceLockEnabled(it) },
+                onSetOwnerVoiceThreshold = { viewModel.setOwnerVoiceThreshold(it) },
                 onOpenBatterySettings = { viewModel.openBatteryOptimizationSettings() },
                 onOpenAccessibilitySettings = { viewModel.openAccessibilitySettings() },
                 onToggleHistorySaving = { viewModel.setHistorySavingEnabled(it) },
@@ -104,6 +135,8 @@ fun JarvisNavHost(viewModel: JarvisViewModel) {
                 onPromptChanged = { viewModel.updateCodingPrompt(it) },
                 onSourceCodeChanged = { viewModel.updateCodingSource(it) },
                 onGenerate = { viewModel.runCodingTask() },
+                onAutoFixCurrent = { viewModel.autoFixCurrentCode() },
+                onExportZip = { viewModel.exportCurrentProjectZip(it) },
                 onSelectFile = { viewModel.selectCodingFile(it) },
                 onSaveProject = { viewModel.saveCurrentCodeProject() },
                 onLoadSavedProject = { viewModel.loadCodeProject(it) },
@@ -181,5 +214,22 @@ fun JarvisNavHost(viewModel: JarvisViewModel) {
                 onClearLogs = { viewModel.clearPhoneLogs() }
             )
         }
+    }
+
+    // Floating edge-snapping cute mini Jarvis companion on sub-screens or when docked from Home
+    if (isDockedFromHome || currentRoute != JarvisRoutes.HOME) {
+        MiniSideCompanion(
+            orbState = homeState.orbState,
+            audioLevel = homeState.audioLevel,
+            modelStyle = homeState.settings.orbModelStyle,
+            mood = homeState.orbMood,
+            onTapExpand = {
+                isDockedFromHome = false
+                if (currentRoute != JarvisRoutes.HOME) {
+                    navController.popBackStack(JarvisRoutes.HOME, inclusive = false)
+                }
+            }
+        )
+    }
     }
 }

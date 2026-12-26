@@ -55,7 +55,7 @@ class JarvisWakeService : Service() {
 
             ACTION_PAUSE -> {
                 app.wakeWordManager.pauseForLiveSession()
-                updateNotification("Paused while Jarvis voice session is active")
+                updateNotification("Paused while Anu voice session is active")
                 return START_STICKY
             }
 
@@ -101,7 +101,7 @@ class JarvisWakeService : Service() {
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Jarvis::WakeWordLock").apply {
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Anu::WakeWordLock").apply {
             setReferenceCounted(false)
             acquire(30 * 60 * 1000L) // Safe bounded 30-min lock
         }

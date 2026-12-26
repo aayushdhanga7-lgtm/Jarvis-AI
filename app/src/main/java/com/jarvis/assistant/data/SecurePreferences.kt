@@ -16,19 +16,19 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-enum class JarvisVoice(val apiName: String, val subtitle: String, val tone: String) {
-    KORE("Kore", "Calm & crisp", "Balanced precision"),
-    AOEDE("Aoede", "Warm & clear", "Natural cadence"),
-    CHARON("Charon", "Deep & steady", "Measured authority"),
-    FENRIR("Fenrir", "Bold & sharp", "Direct energy"),
-    PUCK("Puck", "Bright & agile", "Quick conversational"),
-    LEDA("Leda", "Soft & articulate", "Gentle clarity"),
-    ORUS("Orus", "Composed & firm", "Executive focus"),
-    ZEPHYR("Zephyr", "Airy & fluid", "Smooth bilingual");
+enum class JarvisVoice(val apiName: String, val subtitle: String, val tone: String, val tag: String) {
+    AOEDE("Aoede", "Cute & clear", "Sweet natural cadence", "RECOMMENDED · FEMALE"),
+    LEDA("Leda", "Soft & chill", "Gentle relaxed clarity", "FEMALE · SOFT"),
+    KORE("Kore", "Warm & crisp", "Balanced friendly tone", "FEMALE · CALM"),
+    ZEPHYR("Zephyr", "Airy & bright", "Smooth bilingual vibe", "FEMALE · CHILL"),
+    PUCK("Puck", "Bright & agile", "Quick conversational", "PLAYFUL"),
+    CHARON("Charon", "Deep & steady", "Measured authority", "DEEP"),
+    FENRIR("Fenrir", "Bold & sharp", "Direct energy", "BOLD"),
+    ORUS("Orus", "Composed & firm", "Executive focus", "FIRM");
 
     companion object {
         fun fromApiName(name: String): JarvisVoice =
-            entries.firstOrNull { it.apiName.equals(name, ignoreCase = true) } ?: CHARON
+            entries.firstOrNull { it.apiName.equals(name, ignoreCase = true) } ?: AOEDE
     }
 }
 
@@ -44,9 +44,13 @@ data class JarvisSettings(
     val maskedApiKey: String = "",
     val liveModel: String = DEFAULT_LIVE_MODEL,
     val textModel: String = DEFAULT_TEXT_MODEL,
-    val voice: JarvisVoice = JarvisVoice.CHARON,
+    val voice: JarvisVoice = JarvisVoice.AOEDE,
     val themeMode: JarvisThemeMode = JarvisThemeMode.BLACK,
-    val orbModelStyle: OrbModelStyle = OrbModelStyle.ARC_SPHERE,
+    val orbModelStyle: OrbModelStyle = OrbModelStyle.WAVE_MATRIX,
+    val autoMoodEnabled: Boolean = true,
+    val ownerVoiceLockEnabled: Boolean = false,
+    val ownerVoiceThreshold: Float = 0.78f,
+    val hasOwnerVoiceprint: Boolean = false,
     val wakeWordEnabled: Boolean = false,
     val historySavingEnabled: Boolean = true,
     val cleanupReminderDays: Int = 7,
@@ -235,6 +239,51 @@ class SecurePreferences(context: Context) {
         refresh()
     }
 
+    fun setAutoMoodEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_MOOD, enabled).apply()
+        refresh()
+    }
+
+    fun setOwnerVoiceLockEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_VOICE_LOCK_ENABLED, enabled).apply()
+        refresh()
+    }
+
+    fun setOwnerVoiceThreshold(threshold: Float) {
+        prefs.edit().putFloat(KEY_VOICE_LOCK_THRESHOLD, threshold.coerceIn(0.60f, 0.95f)).apply()
+        refresh()
+    }
+
+    fun saveOwnerVoiceprint(serialized: String): Boolean {
+        val cleaned = serialized.trim()
+        return if (cleaned.isEmpty()) {
+            clearOwnerVoiceprint()
+            true
+        } else {
+            try {
+                val enc = encrypt(cleaned)
+                prefs.edit().putString(KEY_VOICE_PRINT_ENC, enc).apply()
+                refresh()
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    fun getOwnerVoiceprint(): String {
+        val raw = prefs.getString(KEY_VOICE_PRINT_ENC, null) ?: return ""
+        return decrypt(raw).orEmpty().trim()
+    }
+
+    fun clearOwnerVoiceprint() {
+        prefs.edit()
+            .remove(KEY_VOICE_PRINT_ENC)
+            .putBoolean(KEY_VOICE_LOCK_ENABLED, false)
+            .apply()
+        refresh()
+    }
+
     private fun refresh() {
         _settings.value = loadSettings()
     }
@@ -243,7 +292,7 @@ class SecurePreferences(context: Context) {
         val key = getApiKey()
         val themeName = prefs.getString(KEY_THEME, JarvisThemeMode.BLACK.name)
         val langName = prefs.getString(KEY_LANGUAGE, PreferredLanguage.AUTO.name)
-        val orbStyleName = prefs.getString(KEY_ORB_MODEL, OrbModelStyle.ARC_SPHERE.name)
+        val orbStyleName = prefs.getString(KEY_ORB_MODEL, OrbModelStyle.WAVE_MATRIX.name)
         return JarvisSettings(
             hasApiKey = key.isNotEmpty(),
             maskedApiKey = maskKey(key),
@@ -252,12 +301,16 @@ class SecurePreferences(context: Context) {
             textModel = prefs.getString(KEY_TEXT_MODEL, JarvisSettings.DEFAULT_TEXT_MODEL)
                 ?: JarvisSettings.DEFAULT_TEXT_MODEL,
             voice = JarvisVoice.fromApiName(
-                prefs.getString(KEY_VOICE, JarvisVoice.CHARON.apiName) ?: JarvisVoice.CHARON.apiName
+                prefs.getString(KEY_VOICE, JarvisVoice.AOEDE.apiName) ?: JarvisVoice.AOEDE.apiName
             ),
             themeMode = runCatching { JarvisThemeMode.valueOf(themeName ?: "BLACK") }
                 .getOrDefault(JarvisThemeMode.BLACK),
-            orbModelStyle = runCatching { OrbModelStyle.valueOf(orbStyleName ?: "ARC_SPHERE") }
-                .getOrDefault(OrbModelStyle.ARC_SPHERE),
+            orbModelStyle = runCatching { OrbModelStyle.valueOf(orbStyleName ?: "WAVE_MATRIX") }
+                .getOrDefault(OrbModelStyle.WAVE_MATRIX),
+            autoMoodEnabled = prefs.getBoolean(KEY_AUTO_MOOD, true),
+            ownerVoiceLockEnabled = prefs.getBoolean(KEY_VOICE_LOCK_ENABLED, false),
+            ownerVoiceThreshold = prefs.getFloat(KEY_VOICE_LOCK_THRESHOLD, 0.78f),
+            hasOwnerVoiceprint = !prefs.getString(KEY_VOICE_PRINT_ENC, null).isNullOrBlank(),
             wakeWordEnabled = prefs.getBoolean(KEY_WAKE_WORD, false),
             historySavingEnabled = prefs.getBoolean(KEY_HISTORY_SAVING, true),
             cleanupReminderDays = prefs.getInt(KEY_CLEANUP_DAYS, 7),
@@ -280,7 +333,11 @@ class SecurePreferences(context: Context) {
         private const val KEY_TEXT_MODEL = "text_model"
         private const val KEY_VOICE = "voice"
         private const val KEY_THEME = "theme_mode"
-        private const val KEY_ORB_MODEL = "orb_model_style"
+        private const val KEY_ORB_MODEL = "orb_model_style_v2"
+        private const val KEY_AUTO_MOOD = "auto_mood_enabled"
+        private const val KEY_VOICE_LOCK_ENABLED = "owner_voice_lock_enabled"
+        private const val KEY_VOICE_LOCK_THRESHOLD = "owner_voice_lock_threshold"
+        private const val KEY_VOICE_PRINT_ENC = "owner_voiceprint_enc"
         private const val KEY_WAKE_WORD = "wake_word_enabled"
         private const val KEY_HISTORY_SAVING = "history_saving_enabled"
         private const val KEY_CLEANUP_DAYS = "cleanup_reminder_days"
